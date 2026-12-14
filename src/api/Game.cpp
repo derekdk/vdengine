@@ -141,6 +141,9 @@ bool Game::initialize(const GameSettings& settings) {
         if (settings.display.fullscreen) {
             m_window->setFullscreen(true);
         }
+        if (!settings.display.cursorVisible) {
+            glfwSetInputMode(m_window->getHandle(), GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
+        }
 
         // Create and initialize Vulkan context
         m_vulkanContext = std::make_unique<VulkanContext>();
@@ -1239,10 +1242,26 @@ void Game::applyDisplaySettings(const DisplaySettings& settings) {
         return;
     }
 
+    setCursorVisible(settings.cursorVisible);
     m_settings.display = settings;
 
     scheduleWindowResize(settings.windowWidth, settings.windowHeight);
     scheduleWindowFullscreen(settings.fullscreen);
+}
+
+void Game::setCursorVisible(bool visible) {
+    if (!m_window) {
+        throw std::logic_error("Game::setCursorVisible requires an initialized window");
+    }
+    if (m_settings.display.cursorVisible == visible) {
+        return;
+    }
+
+    scheduleWindowOperation([visible](Window& window) {
+        glfwSetInputMode(window.getHandle(), GLFW_CURSOR,
+                         visible ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_HIDDEN);
+    });
+    m_settings.display.cursorVisible = visible;
 }
 
 void Game::scheduleWindowOperation(std::function<void(Window&)> operation) {

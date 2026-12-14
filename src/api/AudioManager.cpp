@@ -88,7 +88,8 @@ void AudioManager::update([[maybe_unused]] float deltaTime) {
     // Clean up finished sounds
     std::vector<uint32_t> toRemove;
     for (const auto& [id, instance] : m_activeSounds) {
-        if (instance.sound && !ma_sound_is_playing(instance.sound)) {
+        if (instance.sound && !ma_sound_is_playing(instance.sound) &&
+            (!instance.paused || ma_sound_at_end(instance.sound))) {
             toRemove.push_back(id);
         }
     }
@@ -251,13 +252,14 @@ void AudioManager::stopSound(uint32_t soundId, float fadeOut) {
     }
 
     if (it->second.sound) {
-        if (fadeOut > 0.0f) {
+        if (fadeOut > 0.0f && !it->second.paused) {
             // ma_sound_get_volume doesn't exist in miniaudio
             // Use the volume we set or default to 1.0
             float currentVolume = it->second.isMusic ? m_musicVolume : m_sfxVolume;
             ma_sound_set_fade_in_milliseconds(it->second.sound, currentVolume, 0.0f,
                                               static_cast<ma_uint64>(fadeOut * 1000));
         } else {
+            it->second.paused = false;
             ma_sound_stop(it->second.sound);
         }
     }
@@ -266,6 +268,7 @@ void AudioManager::stopSound(uint32_t soundId, float fadeOut) {
 void AudioManager::stopAll() {
     for (auto& [id, instance] : m_activeSounds) {
         if (instance.sound) {
+            instance.paused = false;
             ma_sound_stop(instance.sound);
         }
     }
@@ -274,6 +277,7 @@ void AudioManager::stopAll() {
 void AudioManager::stopAllMusic() {
     for (auto& [id, instance] : m_activeSounds) {
         if (instance.isMusic && instance.sound) {
+            instance.paused = false;
             ma_sound_stop(instance.sound);
         }
     }
@@ -282,6 +286,7 @@ void AudioManager::stopAllMusic() {
 void AudioManager::stopAllSFX() {
     for (auto& [id, instance] : m_activeSounds) {
         if (!instance.isMusic && instance.sound) {
+            instance.paused = false;
             ma_sound_stop(instance.sound);
         }
     }
@@ -289,15 +294,20 @@ void AudioManager::stopAllSFX() {
 
 void AudioManager::pauseSound(uint32_t soundId) {
     auto it = m_activeSounds.find(soundId);
-    if (it != m_activeSounds.end() && it->second.sound) {
+    if (it != m_activeSounds.end() && it->second.sound && ma_sound_is_playing(it->second.sound)) {
         ma_sound_stop(it->second.sound);
+        it->second.paused = !ma_sound_at_end(it->second.sound);
     }
 }
 
 void AudioManager::resumeSound(uint32_t soundId) {
     auto it = m_activeSounds.find(soundId);
-    if (it != m_activeSounds.end() && it->second.sound) {
-        ma_sound_start(it->second.sound);
+    if (it != m_activeSounds.end() && it->second.sound && it->second.paused) {
+        it->second.paused = false;
+        if (!ma_sound_at_end(it->second.sound)) {
+            // Resume the node without rewinding if the mixer concurrently reaches EOF.
+            ma_node_set_state(it->second.sound, ma_node_state_started);
+        }
     }
 }
 

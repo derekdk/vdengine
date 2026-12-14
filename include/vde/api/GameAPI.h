@@ -48,6 +48,7 @@
 #include "ViewportRect.h"
 
 // Input handling
+#include "ActionInputHandler.h"
 #include "InputActionMap.h"
 #include "InputHandler.h"
 #include "InputScript.h"
@@ -60,9 +61,15 @@
 #include "StorageManager.h"
 
 // Gameplay utilities
+#include "GameDefinition.h"
 #include "Math2D.h"
 #include "Random.h"
+#include "SceneAuthoring.h"
+#include "SpriteGroup.h"
+#include "SpritePool.h"
+#include "StateBindings.h"
 #include "Timing.h"
+#include "ValueValidators.h"
 
 // Graphics
 #include "GameCamera.h"

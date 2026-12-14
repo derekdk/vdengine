@@ -477,6 +477,13 @@ class Game : private ScriptEnvironment {
     [[nodiscard]] const Window* getWindow() const { return m_window.get(); }
 
     /**
+     * @brief Show or hide the system cursor over the game window without capturing it.
+     *
+     * Call after initialization. While running, the window change applies at the next input phase.
+     */
+    void setCursorVisible(bool visible);
+
+    /**
      * @brief Queue a window/OS operation to run at a scheduler-safe point.
      *
      * Operations run on the main thread during the scheduler's Input phase,
