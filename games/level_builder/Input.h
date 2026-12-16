@@ -45,6 +45,7 @@ class LevelBuilderInput : public vde::games::BaseGameInputHandler {
     }
 
     void onKeyRelease(int key) override {
+        BaseGameInputHandler::onKeyRelease(key);
         m_heldKeys.erase(key);
         m_actions.handleKeyRelease(key);
     }

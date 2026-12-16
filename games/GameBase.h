@@ -59,6 +59,7 @@ inline void setWorkingDirectoryToExecutablePath() {
 #endif
 }
 
+/// Key press and release overrides must call the base callbacks to keep the action map in sync.
 class BaseGameInputHandler : public vde::ActionInputHandler {
   public:
     BaseGameInputHandler() = default;

@@ -3,6 +3,21 @@
 
 namespace levelbuilder::test {
 
+TEST(LevelBuilderInputTest, KeyReleaseClearsInheritedAndModeActions) {
+    LevelBuilderInput input;
+    auto* inheritedActions = input.getActionMap();
+    ASSERT_NE(inheritedActions, nullptr);
+    inheritedActions->setBindings("test_move_left", {vde::InputActionBinding::key(vde::KEY_A)});
+
+    input.onKeyPress(vde::KEY_A);
+    ASSERT_TRUE(inheritedActions->isHeld("test_move_left"));
+    ASSERT_TRUE(input.actions().isHeld("move_left"));
+
+    input.onKeyRelease(vde::KEY_A);
+    EXPECT_FALSE(inheritedActions->isHeld("test_move_left"));
+    EXPECT_FALSE(input.actions().isHeld("move_left"));
+}
+
 TEST(LevelBuilderInputTest, MoveModeKeepsControllerMovementAndDepthBindingsDistinct) {
     LevelBuilderInput input;
     input.setMode(LevelBuilderInputMode::DevelopmentMove);
