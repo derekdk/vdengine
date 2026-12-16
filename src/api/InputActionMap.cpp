@@ -218,7 +218,9 @@ void InputActionMap::setBindings(const std::string& name,
                                  const std::vector<InputActionBinding>& bindings) {
     m_actions[name] = bindings;
     rebuildLookup();
-    resetState();
+    std::erase_if(m_activeSources,
+                  [&name](const auto& source) { return source.actionName == name; });
+    m_states[name] = ActionState{};
 }
 
 void InputActionMap::addBinding(const std::string& name, const InputActionBinding& binding) {

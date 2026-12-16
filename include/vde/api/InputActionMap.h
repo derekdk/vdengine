@@ -69,6 +69,7 @@ class InputActionMap {
     void clear();
 
     void clearBindings(const std::string& name);
+    /// Replace bindings and reset input state only for the named action.
     void setBindings(const std::string& name, const std::vector<InputActionBinding>& bindings);
     void addBinding(const std::string& name, const InputActionBinding& binding);
 
