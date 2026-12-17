@@ -218,10 +218,11 @@ TextOptions readText(const Json& value, const std::string& source, const std::st
 
 template <typename Map>
 const typename Map::mapped_type& lookup(const Map& map, std::string_view name,
-                                        const std::string& source, const std::string& section) {
+                                        const std::string& source, std::string_view section) {
     const auto found = map.find(std::string(name));
     if (found == map.end()) {
-        detail::authoringError(source, "$." + section + "." + std::string(name), "unknown name");
+        detail::authoringError(source, "$." + std::string(section) + "." + std::string(name),
+                               "unknown name");
     }
     return found->second;
 }
