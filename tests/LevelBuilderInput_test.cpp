@@ -3,19 +3,25 @@
 
 namespace levelbuilder::test {
 
-TEST(LevelBuilderInputTest, KeyReleaseClearsInheritedAndModeActions) {
+TEST(LevelBuilderInputTest, GenericHandlerExposesLiveModeActions) {
     LevelBuilderInput input;
-    auto* inheritedActions = input.getActionMap();
-    ASSERT_NE(inheritedActions, nullptr);
-    inheritedActions->setBindings("test_move_left", {vde::InputActionBinding::key(vde::KEY_A)});
+    vde::InputHandler& handler = input;
+    auto* actionMap = handler.getActionMap();
+    ASSERT_EQ(actionMap, &input.actions());
 
-    input.onKeyPress(vde::KEY_A);
-    ASSERT_TRUE(inheritedActions->isHeld("test_move_left"));
-    ASSERT_TRUE(input.actions().isHeld("move_left"));
+    handler.onKeyPress(vde::KEY_A);
+    ASSERT_TRUE(actionMap->isHeld("move_left"));
+    handler.onKeyRelease(vde::KEY_A);
+    EXPECT_FALSE(actionMap->isHeld("move_left"));
+    EXPECT_TRUE(actionMap->isReleased("move_left"));
 
-    input.onKeyRelease(vde::KEY_A);
-    EXPECT_FALSE(inheritedActions->isHeld("test_move_left"));
-    EXPECT_FALSE(input.actions().isHeld("move_left"));
+    input.setMode(LevelBuilderInputMode::DevelopmentMove);
+    ASSERT_EQ(handler.getActionMap(), actionMap);
+    handler.onGamepadButtonPress(0, vde::GAMEPAD_BUTTON_A);
+    ASSERT_TRUE(actionMap->isHeld("add_layer"));
+    handler.onGamepadButtonRelease(0, vde::GAMEPAD_BUTTON_A);
+    EXPECT_FALSE(actionMap->isHeld("add_layer"));
+    EXPECT_TRUE(actionMap->isReleased("add_layer"));
 }
 
 TEST(LevelBuilderInputTest, MoveModeKeepsControllerMovementAndDepthBindingsDistinct) {
