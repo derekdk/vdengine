@@ -1,3 +1,4 @@
+#include <vde/NumericUtils.h>
 #include <vde/api/GameDefinition.h>
 
 #include <algorithm>
@@ -52,7 +53,7 @@ double readNumber(const Json& value, const std::string& source, const std::strin
 }
 
 float checkedFloat(double result, const std::string& source, const std::string& path) {
-    if (result < -std::numeric_limits<float>::max() || result > std::numeric_limits<float>::max()) {
+    if (!isInFiniteFloatRange<float>(result)) {
         detail::authoringError(source, path, "number exceeds finite float range");
     }
     const auto converted = static_cast<float>(result);

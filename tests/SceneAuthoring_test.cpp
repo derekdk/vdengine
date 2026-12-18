@@ -3,6 +3,7 @@
  * @brief Construction, pooling, grouping and typed binding authoring tests.
  */
 
+#include <vde/NumericUtils.h>
 #include <vde/api/Scene.h>
 #include <vde/api/SceneAuthoring.h>
 #include <vde/api/SpriteGroup.h>
@@ -167,6 +168,37 @@ TEST(StateBindingsTest, ExposesLiveMembersAndRefreshesTextAfterStateAssignment) 
     EXPECT_EQ(score->getText(), "SCORE  0");
     EXPECT_EQ(status->getText(), "Ready");
     EXPECT_THROW(bindings.expose("score", state, &State::score), std::runtime_error);
+}
+
+TEST(StateBindingsTest, RejectsNonfiniteAndOutOfRangeFloatingPointMembers) {
+    struct State {
+        long double amount = 0.0L;
+    } state;
+    StateBindings bindings;
+    bindings.expose("amount", state, &State::amount);
+
+    state.amount = (std::numeric_limits<double>::max)();
+    EXPECT_EQ(bindings.getValue("amount"), (std::numeric_limits<double>::max)());
+
+    const auto expectRejected = [&](long double amount) {
+        state.amount = amount;
+        EXPECT_THROW(static_cast<void>(bindings.getValue("amount")), std::runtime_error);
+    };
+    expectRejected(std::numeric_limits<long double>::quiet_NaN());
+    expectRejected(std::numeric_limits<long double>::infinity());
+    expectRejected(-std::numeric_limits<long double>::infinity());
+    if constexpr (std::numeric_limits<long double>::max_exponent >
+                  std::numeric_limits<double>::max_exponent) {
+        expectRejected((std::numeric_limits<long double>::max)());
+    }
+}
+
+TEST(NumericUtilsTest, ChecksBothEndsBeforeNarrowingToFloat) {
+    constexpr double limit = (std::numeric_limits<float>::max)();
+    EXPECT_TRUE(isInFiniteFloatRange<float>(limit));
+    EXPECT_TRUE(isInFiniteFloatRange<float>(-limit));
+    EXPECT_FALSE(isInFiniteFloatRange<float>(limit * 2.0));
+    EXPECT_FALSE(isInFiniteFloatRange<float>(-limit * 2.0));
 }
 
 }  // namespace vde::test

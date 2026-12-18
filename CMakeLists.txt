@@ -264,6 +264,7 @@ set(VDE_PUBLIC_HEADERS
     include/vde/ImageLoader.h
     include/vde/OffscreenRenderTarget.h
     include/vde/Types.h
+    include/vde/NumericUtils.h
     include/vde/HexGeometry.h
     include/vde/HexPrismMesh.h
     include/vde/QueueFamilyIndices.h

@@ -5,9 +5,9 @@
  * @brief Reference-based gameplay state exposure and weak-target text bindings.
  */
 
+#include <vde/NumericUtils.h>
 #include <vde/api/TextEntity.h>
 
-#include <cmath>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -28,6 +28,8 @@ namespace vde {
  * Text targets are weakly referenced and expired targets are ignored.
  * Keys use ASCII [a-z_][a-z0-9_]*, and invalid/duplicate keys throw.
  * Arithmetic text uses std::to_string (bool becomes "0"/"1"); strings are appended verbatim.
+ *
+ * Initialize bound members before they are read.
  */
 class StateBindings {
   public:
@@ -56,11 +58,14 @@ class StateBindings {
             throw std::runtime_error("StateBindings: duplicate key '" + name + "'");
         }
         m_values.emplace(std::move(name), [&state, member]() {
-            const auto value = static_cast<double>(state.*member);
-            if (!std::isfinite(value)) {
-                throw std::runtime_error("StateBindings: exposed value must be finite");
+            const auto value = state.*member;
+            if constexpr (std::is_floating_point_v<Member>) {
+                if (!isInFiniteFloatRange<double>(value)) {
+                    throw std::runtime_error(
+                        "StateBindings: exposed value must be finite and within double range");
+                }
             }
-            return value;
+            return static_cast<double>(value);
         });
     }
 
@@ -110,7 +115,7 @@ class StateBindings {
      * @brief Read a live arithmetic value.
      * @param key Lowercase state key.
      * @return Numeric value, or std::nullopt for an unregistered key.
-     * @throws std::runtime_error for an invalid key or nonfinite exposed value.
+     * @throws std::runtime_error for an invalid key or a nonfinite or out-of-range value.
      */
     [[nodiscard]] std::optional<double> getValue(std::string_view key) const {
         validateKey(key);

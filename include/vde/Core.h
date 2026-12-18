@@ -50,6 +50,9 @@
 #include <vde/HexGeometry.h>
 #include <vde/HexPrismMesh.h>
 
+// Numeric utilities
+#include <vde/NumericUtils.h>
+
 // Vulkan helpers
 #include <vde/QueueFamilyIndices.h>
 #include <vde/SwapChainSupportDetails.h>
