@@ -51,7 +51,7 @@ TEST(SceneAuthoringTest, InvalidDescriptorsDoNotAttachEntities) {
     EXPECT_THROW(createSprite(scene, {.size = {-1.0f, 1.0f}}), std::runtime_error);
     EXPECT_THROW(createSprite(scene, {.position = {std::numeric_limits<float>::infinity(), 0.0f}}),
                  std::runtime_error);
-    EXPECT_THROW(createText(scene, {.height = -1.0f}), std::runtime_error);
+    EXPECT_THROW(createText(scene, {.text = {}, .height = -1.0f}), std::runtime_error);
     EXPECT_TRUE(scene.getEntities().empty());
 }
 
