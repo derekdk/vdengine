@@ -1,9 +1,8 @@
 ---
 name: review-graphics
 description: 'Review all changes on the currently checked-out branch only for Vulkan rendering correctness, visual regressions, GPU resource use, and shader or pipeline issues.'
-agent: agent
+disable-model-invocation: true
 ---
-
 Follow the shared [branch review workflow](../skills/branch-review/SKILL.md).
 
 Review the branch exclusively from a graphics perspective. Examine Vulkan synchronization, barriers and layouts, render-pass and dynamic-rendering contracts, descriptor and pipeline compatibility, attachment formats, image and buffer lifetimes, coordinate and color-space handling, depth and blending behavior, shader interfaces and math, camera and transform behavior, resize and swapchain handling, batching or draw ordering when visually significant, and asset sampling or texture correctness.

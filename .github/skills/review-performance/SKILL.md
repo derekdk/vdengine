@@ -1,9 +1,8 @@
 ---
 name: review-performance
 description: 'Review all changes on the currently checked-out branch only for CPU, GPU, memory, I/O, synchronization, and scalability regressions.'
-agent: agent
+disable-model-invocation: true
 ---
-
 Follow the shared [branch review workflow](../skills/branch-review/SKILL.md).
 
 Review the branch exclusively from a performance perspective. Look for regressions in hot paths, per-frame work, algorithmic complexity, allocations and copies, cache behavior, I/O, startup or loading, synchronization and lock contention, CPU-GPU stalls, redundant Vulkan state or resource updates, excessive command submission, avoidable shader cost, memory growth, and behavior that scales poorly with scene or resource counts.
