@@ -65,9 +65,7 @@ class LevelBuilderInput : public vde::games::BaseGameInputHandler {
     void onGamepadDisconnect(int gamepadId) override {
         m_heldGamepadButtons.erase(gamepadId);
         m_gamepadAxes.erase(gamepadId);
-        actions().resetState();
-        restoreHeldInputState();
-        actions().advanceFrame();
+        BaseGameInputHandler::onGamepadDisconnect(gamepadId);
     }
 
     void onGamepadAxis(int gamepadId, int axis, float value) override {
