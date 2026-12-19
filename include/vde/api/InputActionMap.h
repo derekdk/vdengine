@@ -6,6 +6,7 @@
  */
 
 #include <cstdint>
+#include <initializer_list>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -68,8 +69,25 @@ class InputActionMap {
     void clear();
 
     void clearBindings(const std::string& name);
+    /// Replace bindings and reset input state only for the named action.
     void setBindings(const std::string& name, const std::vector<InputActionBinding>& bindings);
     void addBinding(const std::string& name, const InputActionBinding& binding);
+
+    /**
+     * @brief Replace an action's bindings with keyboard keys.
+     * @param name Action name.
+     * @param keys Physical key codes.
+     */
+    void bindKeys(const std::string& name, std::initializer_list<int> keys);
+
+    /**
+     * @brief Combine two digital actions into -1, 0, or +1; opposing inputs cancel.
+     * @param negative Name of the negative action.
+     * @param positive Name of the positive action.
+     * @return Signed digital axis value.
+     * @throws std::runtime_error if either action is undefined.
+     */
+    [[nodiscard]] float digitalAxis(const std::string& negative, const std::string& positive) const;
 
     [[nodiscard]] const std::vector<InputActionBinding>& getBindings(const std::string& name) const;
     [[nodiscard]] std::vector<InputAction> getActions() const;
@@ -89,6 +107,12 @@ class InputActionMap {
     void handleGamepadButtonPress(int gamepadId, int button);
     void handleGamepadButtonRelease(int gamepadId, int button);
     void handleGamepadAxis(int gamepadId, int axis, float value);
+
+    /**
+     * @brief Release only the disconnected gamepad's active action sources.
+     * @param gamepadId Disconnected gamepad slot.
+     */
+    void handleGamepadDisconnect(int gamepadId);
 
     [[nodiscard]] bool saveBindings(const std::string& storageKey) const;
     bool loadBindings(const std::string& storageKey);

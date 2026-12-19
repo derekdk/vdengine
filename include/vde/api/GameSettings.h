@@ -43,6 +43,7 @@ struct DisplaySettings {
     bool resizable = true;            ///< Allow window resizing
     int32_t monitorIndex = -1;        ///< Monitor to use (-1 = primary)
     VSyncMode vsync = VSyncMode::On;  ///< VSync mode
+    bool cursorVisible = true;        ///< Show the system cursor over the game window
 };
 
 /**

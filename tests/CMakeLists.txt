@@ -54,6 +54,7 @@ set(VDE_TEST_SOURCES
     Joystick_test.cpp
     # Input / KeyStateTracker tests
     InputActionMap_test.cpp
+    ActionInputHandler_test.cpp
     LevelBuilderInput_test.cpp
     KeyStateTracker_test.cpp
     # Input script tests
@@ -72,6 +73,8 @@ set(VDE_TEST_SOURCES
     Math2D_test.cpp
     Timing_test.cpp
     Random_test.cpp
+    SceneAuthoring_test.cpp
+    GameDefinition_test.cpp
     DevModeController_test.cpp
     PlayerController_test.cpp
     # Phase 2 animation engine tests

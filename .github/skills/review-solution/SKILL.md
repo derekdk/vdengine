@@ -1,9 +1,8 @@
 ---
 name: review-solution
 description: 'Review the overall solution quality of all changes on the currently checked-out branch, focusing on architecture and design rather than low-level implementation details.'
-agent: agent
+disable-model-invocation: true
 ---
-
 Follow the shared [branch review workflow](../skills/branch-review/SKILL.md).
 
 Review the branch exclusively from a high-level, solution-oriented perspective. First identify the overall goals and themes of the update, then evaluate whether the chosen approach solves the intended problem coherently and fits the project's architecture and direction.

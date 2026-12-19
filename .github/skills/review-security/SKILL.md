@@ -1,9 +1,8 @@
 ---
 name: review-security
 description: 'Review all changes on the currently checked-out branch only for security vulnerabilities, unsafe trust boundaries, and exploitable misuse.'
-agent: agent
+disable-model-invocation: true
 ---
-
 Follow the shared [branch review workflow](../skills/branch-review/SKILL.md).
 
 Review the branch exclusively from a security perspective. Look for concrete vulnerabilities involving untrusted input, file and path handling, command or process execution, memory safety, integer overflow, resource exhaustion, permissions, secrets, dependency changes, unsafe deserialization, race conditions with security impact, and Vulkan or native API misuse that can corrupt memory or cross a trust boundary.
