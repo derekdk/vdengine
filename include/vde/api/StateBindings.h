@@ -44,7 +44,8 @@ class StateBindings {
      * @brief Expose a live arithmetic member under a lowercase key.
      * @param name Unique key.
      * @param state State owner (must outlive this object).
-     * @param member Non-null arithmetic member pointer; bool converts to 0 or 1.
+     * @param member Non-null arithmetic member pointer, read only by getValue(); bool converts
+     * to 0 or 1.
      * @throws std::runtime_error for invalid/duplicate keys or a null member pointer.
      */
     template <typename State, typename Member>
@@ -57,16 +58,8 @@ class StateBindings {
         if (m_values.contains(name)) {
             throw std::runtime_error("StateBindings: duplicate key '" + name + "'");
         }
-        m_values.emplace(std::move(name), [&state, member]() {
-            const auto value = state.*member;
-            if constexpr (std::is_floating_point_v<Member>) {
-                if (!isInFiniteFloatRange<double>(value)) {
-                    throw std::runtime_error(
-                        "StateBindings: exposed value must be finite and within double range");
-                }
-            }
-            return static_cast<double>(value);
-        });
+        m_values.emplace(std::move(name),
+                         [&state, member]() { return toExposedValue(state.*member); });
     }
 
     /**
@@ -124,6 +117,17 @@ class StateBindings {
     }
 
   private:
+    template <typename Value>
+    static double toExposedValue(Value value) {
+        if constexpr (std::is_floating_point_v<Value>) {
+            if (!isInFiniteFloatRange<double>(value)) {
+                throw std::runtime_error(
+                    "StateBindings: exposed value must be finite and within double range");
+            }
+        }
+        return static_cast<double>(value);
+    }
+
     static void validateKey(std::string_view key) {
         const auto letter = [](char c) { return c >= 'a' && c <= 'z'; };
         if (key.empty() || (!letter(key.front()) && key.front() != '_')) {
