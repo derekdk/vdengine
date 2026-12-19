@@ -20,7 +20,10 @@ class PongInput : public vde::games::BaseGameInputHandler {
         keys.handlePress(key);
     }
 
-    void onKeyRelease(int key) override { keys.handleRelease(key); }
+    void onKeyRelease(int key) override {
+        BaseGameInputHandler::onKeyRelease(key);
+        keys.handleRelease(key);
+    }
 
     vde::KeyStateTracker keys;
 };

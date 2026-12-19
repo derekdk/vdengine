@@ -2,14 +2,15 @@
  * @file Game_test.cpp
  * @brief Unit tests for Game class (Phase 6 — Audit Remediation)
  *
- * Tests Game scene management, input handler registration, and
- * lifecycle queries that do not require a Vulkan context.
+ * Tests Game scene management, input handler registration, lifecycle, and window settings.
  */
 
+#include <vde/Window.h>
 #include <vde/api/Game.h>
 #include <vde/api/InputHandler.h>
 #include <vde/api/Scene.h>
 
+#include <cstdlib>
 #include <memory>
 
 #include <gtest/gtest.h>
@@ -38,6 +39,27 @@ TEST_F(GameTest, DefaultConstructionDoesNotInitialize) {
 TEST_F(GameTest, DestructionWithoutInitializeIsSafe) {
     // Scope-exit: dtor runs on an un-initialized Game — must not crash.
     { Game temporary; }
+}
+
+TEST_F(GameTest, CursorVisibilityCanBeChangedAfterStartingHidden) {
+    if (std::getenv("VDE_TEST_VULKAN") == nullptr) {
+        GTEST_SKIP() << "Set VDE_TEST_VULKAN=1 to run with a Vulkan-capable display";
+    }
+
+    GameSettings settings;
+    settings.display.cursorVisible = false;
+    ASSERT_TRUE(game.initialize(settings));
+    auto* handle = game.getWindow()->getHandle();
+    EXPECT_EQ(glfwGetInputMode(handle, GLFW_CURSOR), GLFW_CURSOR_HIDDEN);
+
+    auto display = game.getSettings().display;
+    display.cursorVisible = true;
+    game.applyDisplaySettings(display);
+    EXPECT_EQ(glfwGetInputMode(handle, GLFW_CURSOR), GLFW_CURSOR_NORMAL);
+
+    display.cursorVisible = false;
+    game.applyDisplaySettings(display);
+    EXPECT_EQ(glfwGetInputMode(handle, GLFW_CURSOR), GLFW_CURSOR_HIDDEN);
 }
 
 // ============================================================================

@@ -426,6 +426,216 @@ if (!texture.loadFromFile("missing.png")) {
 
 The Game API provides a high-level framework for building games on top of the Vulkan rendering layer. It manages scenes, entities, resources, input, audio, physics, and multi-scene scheduling.
 
+## Gameplay authoring
+
+These utilities are available through `<vde/api/GameAPI.h>` or their individual headers.
+They use ordinary `Scene`, `SpriteEntity`, and `TextEntity` objects without changing
+rendering or introducing a scene graph.
+
+### SceneAuthoring.h
+
+```cpp
+struct SpriteOptions {
+    glm::vec2 position{0.0f};
+    glm::vec2 size{1.0f};
+    Color color{};
+    bool visible = true;
+};
+struct TextOptions {
+    std::string text;
+    const BitmapFont* font = &BitmapFont::small();
+    TextStyle style{};
+    glm::vec2 position{0.0f};
+    glm::vec2 anchor{0.5f, 0.5f};
+    float height = 0.0f;
+    float maxWidth = 0.0f;
+};
+
+SpriteEntity::Ref createSprite(Scene&, const SpriteOptions&);
+TextEntity::Ref createText(Scene&, const TextOptions&);
+```
+
+Sprites are centered, untextured XY rectangles; `size` supplies world width/height
+and Z starts at zero. Text is configured before attachment and its texture is
+rebuilt lazily by `TextEntity`. Zero `height` disables auto-sizing; zero `maxWidth`
+disables the width limit. A positive width limit requires positive height.
+Font references must outlive their entities (built-in fonts are permanent singletons).
+
+Invalid input throws `std::runtime_error` before attaching an entity: positions must
+be finite, sprite sizes positive and finite, RGBA channels finite in `[0,1]`,
+anchors finite in `[0,1]`, height/width finite and nonnegative, font non-null,
+`pixelScale >= 1`, and `letterSpacing >= 0`. Text dimensions must fit the bitmap
+renderer's integer and allocation-size representation.
+
+### SpritePool.h
+
+`SpritePool(Scene&, const SpriteOptions&, size_t capacity)` creates fixed-capacity
+hidden, inactive sprites, ignoring the descriptor's initial visibility. Zero capacity
+is allowed. It is noncopyable/nonmovable; the scene must outlive it. Destruction
+removes its sprites from the scene.
+
+- `Entry` contains `SpriteEntity::Ref entity`, `glm::vec2 velocity{0}`, and `bool active=false`.
+- `trySpawn(glm::vec2)` returns a stable `Entry*`, or `nullptr` when full; it shows
+  the sprite, activates it, and clears velocity.
+- `retire(Entry&)` hides/deactivates an owned entry and clears velocity; repeated
+  retirement is harmless, but retiring another pool's entry throws.
+- `reset()` retires all entries.
+- `entries()` returns `std::span<Entry>` or `std::span<const Entry>`. Entry handles
+  remain stable until pool destruction; do not replace entity references or
+  directly change lifecycle flags/visibility.
+- `update(float dt)` moves active sprites from their **entity** positions using
+  velocity, preserving Z. There is no duplicate position state.
+- `retireOutside(const WorldBounds2D&)` retires active sprites whose centers are
+  outside inclusive bounds; extents are deliberately ignored.
+
+Nonfinite positions/velocities, negative or nonfinite `dt`, and nonfinite/reversed
+bounds throw `std::runtime_error`. Movement and bounds retirement validate all active
+entries before mutating any of them.
+
+### SpriteGroup.h
+
+`SpriteGroup` is a default-constructed, noncopyable/nonmovable, translation-only
+group with strong child references. It does not attach or remove entities.
+`add(SpriteEntity::Ref, glm::vec2 localPosition)` records the child's current
+visibility and immediately positions it at group position plus local offset.
+Null or duplicate children and nonfinite positions throw `std::runtime_error`.
+
+`setPosition(glm::vec2)` and `getPosition()` control world XY translation, preserving
+child Z, scale, and rotation. `setVisible(bool)` combines group visibility with
+each child's stored local visibility. Use `setChildVisible(SpriteEntity::Ref, bool)`
+to persist child visibility: a retired enemy stays hidden after a group hide/show.
+Unknown children throw. Direct child position edits are overwritten by the next
+group translation; direct visibility edits do not change stored local visibility.
+
+### StateBindings.h
+
+`StateBindings` is noncopyable/nonmovable and header-only. State owners must outlive
+the bindings; text targets are held weakly, and expired targets are skipped.
+
+```cpp
+struct State { int score = 0; bool playing = true; std::string player = "P1"; };
+State state; // Declare before bindings so it outlives them.
+vde::StateBindings bindings;
+bindings.expose("score", state, &State::score);
+bindings.expose("playing", state, &State::playing);
+bindings.bindText(scoreLabel, state, &State::score, "SCORE: ");
+bindings.bindText(playerLabel, state, &State::player, "PLAYER: ");
+bindings.updateText();
+auto score = bindings.getValue("score"); // optional<double>, read from live state
+```
+
+`expose(name, state, memberPointer)` accepts arithmetic members, converting bool to
+`0.0`/`1.0`. Keys must match ASCII `[a-z_][a-z0-9_]*`; invalid/duplicate keys and
+null member pointers throw `std::runtime_error`. Unknown valid keys return
+`std::nullopt`; nonfinite exposed values throw. Scenes can delegate
+`getScriptStateValue(key)` to `bindings.getValue(key)`.
+
+`bindText(target, state, memberPointer, prefix)` accepts arithmetic or `std::string`
+members. The resulting text is literal prefix plus `std::to_string(value)` (bool
+is `"0"`/`"1"`) or the string member, without a formatting DSL. Null targets/member
+pointers throw. `updateText()` calls `setText()` only when the resulting string
+differs from its last update.
+
+### GameDefinition.h
+
+`GameDefinition::parse(std::string_view, std::string sourceName="<memory>")` and
+`GameDefinition::load(const std::filesystem::path&)` return validated definitions,
+without attaching entities. JSON is a private implementation dependency.
+
+```json
+{
+  "version": 1,
+  "tuning": { "speed": 3.5, "lives": 3, "title": "Arcade" },
+  "sprites": {
+    "projectile": { "size": [0.15, 0.45], "color": "#00FF0080" },
+    "star": { "color": [0.27, 0.39, 0.62, 1] }
+  },
+  "texts": {
+    "score": {
+      "text": "SCORE: 0", "font": "small", "color": "#FFFFFF",
+      "pixelScale": 2, "letterSpacing": 1,
+      "position": [-4, 5], "anchor": [0, 0.5], "height": 0.4, "maxWidth": 3
+    }
+  }
+}
+```
+
+The root requires integer `"version": 1`; `tuning`, `sprites`, and `texts` are
+optional object maps. All descriptor properties are optional and use the authoring
+defaults above. Sprite fields are `position`, `size`, `color`, and `visible`.
+Text fields are **flattened**: `text`, `font`, `color`, `pixelScale`, `letterSpacing`,
+`position`, `anchor`, `height`, and `maxWidth` (not a nested `style` object).
+Fonts are exactly `"small"` or `"large"`. Vectors contain exactly two numbers.
+Colors accept `#RRGGBB`, `#RRGGBBAA`, or normalized three/four-channel numeric arrays;
+omitted alpha defaults to one. Eight-digit hex always uses its final two digits
+as alpha, including colors with leading zeroes.
+
+`sprite(name)` / `text(name)` return `const SpriteOptions&` / `const TextOptions&`.
+`number(name)` returns `double`, `integer(name)` returns `int` only for exact
+integral in-range numbers, and `string(name)` returns a string; tuning accepts only
+numbers or strings, also suitable for metadata. Missing names, wrong types,
+unknown fields, duplicate object keys, invalid constraints, nonfinite/out-of-range
+numbers, unsupported versions/fonts, and file errors throw `std::runtime_error`
+with the source name and field path. There are no assets, descriptor references,
+or hot reload. Descriptor references last until the definition is destroyed,
+moved from, or assigned to.
+
+#### Typed lookups, validator chains, and reusable readers
+
+`get<T>(name)` supports `float`, `double`, `int`, and `std::string`, using the same
+lookup and type checks as the existing accessors. Numeric values are finite;
+float conversion rejects overflow and nonzero values that round to zero, while
+ordinary representable rounding (such as `0.32` to float) is allowed. Integer
+conversion rejects fractional and out-of-range values before casting.
+
+```cpp
+using namespace vde;
+
+auto speed = definition.get<float, Positive, LessThan<100>>("speed");
+auto lives = definition.get<int, Positive>("lives");
+auto volume = definition.get<float>("volume", InRange{0.0f, 1.0f});
+
+const auto positiveNumber = definition.reader<float, Positive>();
+auto playerSpeed = positiveNumber("playerSpeed");
+auto fireInterval = positiveNumber("fireInterval");
+
+const auto boundedSpeed = definition.reader<float>(Positive{}, Below{maximumSpeed});
+auto enemySpeed = boundedSpeed("enemySpeed");
+```
+
+Validators run left to right on the **converted target value**, must all pass,
+and never clamp or replace values. Validation stops at the first failed predicate.
+Errors include the definition's source, `$.tuning.<key>`, the converted value,
+and the failed constraint. Built-ins in `ValueValidators.h` are `Positive`
+(`> 0`), `NonNegative` (`>= 0`), `LessThan<Limit>` (exclusive compile-time bound),
+`Below{limit}` (exclusive runtime bound), and `InRange{min, max}` (inclusive).
+
+Custom validators implement a const-callable `operator()(const T&)` returning a
+boolean-compatible result and `description()` returning text convertible to
+`std::string_view`. Keep predicates side-effect-free; describe failures rather
+than transforming the value. Default-constructed types can be passed as a
+template pack; configured instances can be supplied as function arguments.
+
+Readers borrow the definition and delegate to `get()`. The definition must
+outlive them; `reader()` calls on temporary definitions are deleted. Runtime
+readers capture validator instances by value, so temporary validators and later
+changes to the original bound do not invalidate or alter the reader's policy.
+No `std::function` or heap allocation is needed for the reader callable.
+
+### ActionInputHandler.h and named input
+
+`ActionInputHandler` owns an `InputActionMap`, exposed by `actions()` and its
+`getActionMap()` override. It forwards keyboard/gamepad callbacks and gamepad
+disconnects to the map, including input delivered by scripts. Overrides should
+call the adapter's base callbacks to retain this routing.
+
+`InputActionMap::bindKeys(name, {key1, key2, ...})` binds alternative keys.
+`digitalAxis(negativeAction, positiveAction)` returns digital `-1`, `0`, or `+1`
+from held action states; opposing actions cancel.
+Use `consumePressed(name)` for one-shot actions. For per-frame pressed/released
+flags, the caller must invoke `advanceFrame()` after that frame's queries; the
+adapter does not advance automatically.
+
 ---
 
 ## vde::Game
@@ -516,6 +726,18 @@ scene-flow calls apply immediately.
 | `uint64_t getFrameCount() const` | Current frame number |
 
 ### Window & Settings
+
+The system cursor is visible by default. To hide it while it is over the game window's
+client area, set `settings.display.cursorVisible = false` before `game.initialize(settings)`.
+This does not capture the mouse or change movement and button input.
+
+After initialization, use `game.setCursorVisible(true)` to restore the cursor without
+changing other display settings. You can also include cursor visibility in
+`game.applyDisplaySettings(...)`.
+
+The shared game debug overlay honors this setting. If you integrate ImGui's GLFW backend
+directly, use `ImGuiConfigFlags_NoMouseCursorChange` while the cursor is hidden so the backend
+does not restore the system cursor.
 
 | Method | Description |
 |--------|-------------|

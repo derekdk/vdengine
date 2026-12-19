@@ -3,6 +3,27 @@
 
 namespace levelbuilder::test {
 
+TEST(LevelBuilderInputTest, GenericHandlerExposesLiveModeActions) {
+    LevelBuilderInput input;
+    vde::InputHandler& handler = input;
+    auto* actionMap = handler.getActionMap();
+    ASSERT_EQ(actionMap, &input.actions());
+
+    handler.onKeyPress(vde::KEY_A);
+    ASSERT_TRUE(actionMap->isHeld("move_left"));
+    handler.onKeyRelease(vde::KEY_A);
+    EXPECT_FALSE(actionMap->isHeld("move_left"));
+    EXPECT_TRUE(actionMap->isReleased("move_left"));
+
+    input.setMode(LevelBuilderInputMode::DevelopmentMove);
+    ASSERT_EQ(handler.getActionMap(), actionMap);
+    handler.onGamepadButtonPress(0, vde::GAMEPAD_BUTTON_A);
+    ASSERT_TRUE(actionMap->isHeld("add_layer"));
+    handler.onGamepadButtonRelease(0, vde::GAMEPAD_BUTTON_A);
+    EXPECT_FALSE(actionMap->isHeld("add_layer"));
+    EXPECT_TRUE(actionMap->isReleased("add_layer"));
+}
+
 TEST(LevelBuilderInputTest, MoveModeKeepsControllerMovementAndDepthBindingsDistinct) {
     LevelBuilderInput input;
     input.setMode(LevelBuilderInputMode::DevelopmentMove);

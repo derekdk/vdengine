@@ -235,6 +235,11 @@ set(VDE_SOURCES
     src/api/SpriteAnimation.cpp
     src/api/SpriteAnimationImport.cpp
     src/api/AnimatedSpriteEntity.cpp
+    # Gameplay authoring
+    src/api/SceneAuthoring.cpp
+    src/api/SpritePool.cpp
+    src/api/SpriteGroup.cpp
+    src/api/GameDefinition.cpp
     # Text rendering
     src/api/BitmapFont.cpp
     src/api/TextRenderer.cpp
@@ -259,6 +264,7 @@ set(VDE_PUBLIC_HEADERS
     include/vde/ImageLoader.h
     include/vde/OffscreenRenderTarget.h
     include/vde/Types.h
+    include/vde/NumericUtils.h
     include/vde/HexGeometry.h
     include/vde/HexPrismMesh.h
     include/vde/QueueFamilyIndices.h
@@ -307,6 +313,7 @@ set(VDE_PUBLIC_HEADERS
     include/vde/api/AudioManager.h
     include/vde/api/AudioSource.h
     # Input
+    include/vde/api/ActionInputHandler.h
     include/vde/api/InputActionMap.h
     include/vde/api/KeyStateTracker.h
     # Input script
@@ -328,6 +335,12 @@ set(VDE_PUBLIC_HEADERS
     include/vde/api/Math2D.h
     include/vde/api/Timing.h
     include/vde/api/Random.h
+    include/vde/api/SceneAuthoring.h
+    include/vde/api/SpritePool.h
+    include/vde/api/SpriteGroup.h
+    include/vde/api/StateBindings.h
+    include/vde/api/GameDefinition.h
+    include/vde/api/ValueValidators.h
     # Text rendering headers
     include/vde/api/BitmapFont.h
     include/vde/api/TextRenderer.h

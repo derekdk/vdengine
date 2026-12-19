@@ -59,12 +59,14 @@ inline void setWorkingDirectoryToExecutablePath() {
 #endif
 }
 
-class BaseGameInputHandler : public vde::InputHandler {
+/// Key press and release overrides must call the base callbacks to keep the action map in sync.
+class BaseGameInputHandler : public vde::ActionInputHandler {
   public:
     BaseGameInputHandler() = default;
     virtual ~BaseGameInputHandler() = default;
 
     void onKeyPress(int key) override {
+        ActionInputHandler::onKeyPress(key);
         if (key == vde::KEY_ESCAPE) {
             m_escapePressed = true;
         }
@@ -98,6 +100,14 @@ class BaseGameInputHandler : public vde::InputHandler {
     bool m_escapePressed = false;
     bool m_fullscreenTogglePressed = false;
     bool m_debugUITogglePressed = false;
+};
+
+/** @brief Descriptive game metadata, shared by header output and game authors. */
+struct GameInfo {
+    std::string name;
+    std::vector<std::string> summary;
+    std::vector<std::string> goals;
+    std::vector<std::string> controls;
 };
 
 class BaseGameScene : public vde::Scene {
@@ -182,10 +192,11 @@ class BaseGameScene : public vde::Scene {
     }
 
   protected:
-    virtual std::string getGameName() const = 0;
-    virtual std::vector<std::string> getGameplaySummary() const = 0;
-    virtual std::vector<std::string> getGoals() const = 0;
-    virtual std::vector<std::string> getControls() const { return {}; }
+    virtual GameInfo getGameInfo() const { return {}; }
+    virtual std::string getGameName() const { return getGameInfo().name; }
+    virtual std::vector<std::string> getGameplaySummary() const { return getGameInfo().summary; }
+    virtual std::vector<std::string> getGoals() const { return getGameInfo().goals; }
+    virtual std::vector<std::string> getControls() const { return getGameInfo().controls; }
 
   private:
     bool m_debugUIVisible = true;
@@ -406,7 +417,13 @@ class BaseGame : public vde::Game {
         }
 
         ImGui_ImplVulkan_NewFrame();
+        ImGuiIO& io = ImGui::GetIO();
+        const ImGuiConfigFlags configFlags = io.ConfigFlags;
+        if (!getSettings().display.cursorVisible) {
+            io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+        }
         ImGui_ImplGlfw_NewFrame();
+        io.ConfigFlags = configFlags;
         ImGui::NewFrame();
 
         m_scenePtr->drawDebugUI();
@@ -471,6 +488,18 @@ int runGame(TGame& game, const std::string& gameName, uint32_t width = 1280, uin
         std::cerr << "Fatal error: " << e.what() << std::endl;
         return 1;
     }
+}
+
+/**
+ * @brief Run a standard game without declaring an otherwise empty game subclass.
+ * @tparam TInputHandler Standard game input handler type.
+ * @tparam TScene Standard game scene type.
+ */
+template <typename TInputHandler, typename TScene>
+int runGame(const std::string& gameName, uint32_t width = 1280, uint32_t height = 720, int argc = 0,
+            char** argv = nullptr) {
+    BaseGame<TInputHandler, TScene> game;
+    return runGame(game, gameName, width, height, argc, argv);
 }
 
 }  // namespace games

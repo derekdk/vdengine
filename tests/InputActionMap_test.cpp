@@ -159,6 +159,30 @@ TEST_F(InputActionMapTest, SetBindingsReplacesPreviousBindingSet) {
     EXPECT_TRUE(map.isHeld("jump"));
 }
 
+TEST_F(InputActionMapTest, SetBindingsPreservesOtherActionsSharingAHeldKey) {
+    map.bindKeys("move_left", {KEY_A, KEY_LEFT});
+    map.bindKeys("jump", {KEY_A});
+    map.handleKeyPress(KEY_A);
+    map.handleKeyPress(KEY_LEFT);
+    ASSERT_TRUE(map.isHeld("jump"));
+
+    map.setBindings("jump", {InputActionBinding::key(KEY_J)});
+
+    EXPECT_FALSE(map.isHeld("jump"));
+    EXPECT_FALSE(map.isPressed("jump"));
+    EXPECT_FALSE(map.isReleased("jump"));
+    EXPECT_TRUE(map.isHeld("move_left"));
+    EXPECT_TRUE(map.isPressed("move_left"));
+    EXPECT_FALSE(map.isReleased("move_left"));
+
+    map.handleKeyRelease(KEY_LEFT);
+    EXPECT_TRUE(map.isHeld("move_left"));
+    EXPECT_FALSE(map.isReleased("move_left"));
+    map.handleKeyRelease(KEY_A);
+    EXPECT_FALSE(map.isHeld("move_left"));
+    EXPECT_TRUE(map.isReleased("move_left"));
+}
+
 TEST_F(InputActionMapTest, SaveAndLoadBindingsRoundTripThroughStorageManager) {
     map.addBinding("jump", InputActionBinding::key(KEY_SPACE));
     map.addBinding("jump", InputActionBinding::gamepadButton(GAMEPAD_BUTTON_A));

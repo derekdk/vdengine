@@ -159,6 +159,7 @@ class AudioManager {
         ma_sound* sound = nullptr;
         uint32_t id = 0;
         bool isMusic = false;
+        bool paused = false;
         std::shared_ptr<AudioClip> clip;
     };
 

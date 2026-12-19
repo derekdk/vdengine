@@ -6,6 +6,7 @@
 #include <iomanip>
 #include <optional>
 #include <sstream>
+#include <stdexcept>
 #include <string_view>
 
 namespace vde {
@@ -217,7 +218,9 @@ void InputActionMap::setBindings(const std::string& name,
                                  const std::vector<InputActionBinding>& bindings) {
     m_actions[name] = bindings;
     rebuildLookup();
-    resetState();
+    std::erase_if(m_activeSources,
+                  [&name](const auto& source) { return source.actionName == name; });
+    m_states[name] = ActionState{};
 }
 
 void InputActionMap::addBinding(const std::string& name, const InputActionBinding& binding) {
@@ -256,6 +259,22 @@ bool InputActionMap::isPressed(const std::string& name) const {
 bool InputActionMap::isHeld(const std::string& name) const {
     auto it = m_states.find(name);
     return it != m_states.end() && it->second.held;
+}
+
+void InputActionMap::bindKeys(const std::string& name, std::initializer_list<int> keys) {
+    std::vector<InputActionBinding> bindings;
+    bindings.reserve(keys.size());
+    for (int key : keys) {
+        bindings.push_back(InputActionBinding::key(key));
+    }
+    setBindings(name, bindings);
+}
+
+float InputActionMap::digitalAxis(const std::string& negative, const std::string& positive) const {
+    if (!hasAction(negative) || !hasAction(positive)) {
+        throw std::runtime_error("Undefined digital axis actions: " + negative + ", " + positive);
+    }
+    return static_cast<float>(isHeld(positive)) - static_cast<float>(isHeld(negative));
 }
 
 bool InputActionMap::isReleased(const std::string& name) const {
@@ -305,6 +324,17 @@ void InputActionMap::handleGamepadButtonRelease(int gamepadId, int button) {
 void InputActionMap::handleGamepadAxis(int gamepadId, int axis, float value) {
     updateAxisDirection(InputActionBindingType::GamepadAxisPositive, gamepadId, axis, value);
     updateAxisDirection(InputActionBindingType::GamepadAxisNegative, gamepadId, axis, value);
+}
+
+void InputActionMap::handleGamepadDisconnect(int gamepadId) {
+    for (auto it = m_activeSources.begin(); it != m_activeSources.end();) {
+        if (it->type != InputActionBindingType::Key && it->deviceId == gamepadId) {
+            deactivateAction(it->actionName);
+            it = m_activeSources.erase(it);
+        } else {
+            ++it;
+        }
+    }
 }
 
 bool InputActionMap::saveBindings(const std::string& storageKey) const {

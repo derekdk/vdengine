@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "tuning": { "lives": 3 },
+  "sprites": { "player": { "size": [0.96, 0.34], "color": "#55e6bd" } }
+}

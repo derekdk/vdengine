@@ -22,17 +22,18 @@ class LevelBuilderInput : public vde::games::BaseGameInputHandler {
   public:
     LevelBuilderInput() { setMode(LevelBuilderInputMode::Play); }
 
+    /// Replace the shared action map's bindings with the selected mode's preset.
     void setMode(LevelBuilderInputMode mode) {
-        if (m_mode == mode && !m_actions.getActions().empty()) {
+        if (m_mode == mode && !actions().getActions().empty()) {
             return;
         }
 
-        m_actions.clear();
+        actions().clear();
         for (const auto& action : bindingsForMode(mode)) {
-            m_actions.setBindings(action.name, action.bindings);
+            actions().setBindings(action.name, action.bindings);
         }
         restoreHeldInputState();
-        m_actions.advanceFrame();
+        actions().advanceFrame();
         m_mode = mode;
     }
 
@@ -41,17 +42,16 @@ class LevelBuilderInput : public vde::games::BaseGameInputHandler {
     void onKeyPress(int key) override {
         BaseGameInputHandler::onKeyPress(key);
         m_heldKeys.insert(key);
-        m_actions.handleKeyPress(key);
     }
 
     void onKeyRelease(int key) override {
+        BaseGameInputHandler::onKeyRelease(key);
         m_heldKeys.erase(key);
-        m_actions.handleKeyRelease(key);
     }
 
     void onGamepadButtonPress(int gamepadId, int button) override {
         m_heldGamepadButtons[gamepadId].insert(button);
-        m_actions.handleGamepadButtonPress(gamepadId, button);
+        BaseGameInputHandler::onGamepadButtonPress(gamepadId, button);
     }
 
     void onGamepadButtonRelease(int gamepadId, int button) override {
@@ -59,26 +59,23 @@ class LevelBuilderInput : public vde::games::BaseGameInputHandler {
             gamepadIt != m_heldGamepadButtons.end()) {
             gamepadIt->second.erase(button);
         }
-        m_actions.handleGamepadButtonRelease(gamepadId, button);
+        BaseGameInputHandler::onGamepadButtonRelease(gamepadId, button);
     }
 
     void onGamepadDisconnect(int gamepadId) override {
         m_heldGamepadButtons.erase(gamepadId);
         m_gamepadAxes.erase(gamepadId);
-        m_actions.resetState();
+        actions().resetState();
         restoreHeldInputState();
-        m_actions.advanceFrame();
+        actions().advanceFrame();
     }
 
     void onGamepadAxis(int gamepadId, int axis, float value) override {
         m_gamepadAxes[gamepadId][axis] = value;
-        m_actions.handleGamepadAxis(gamepadId, axis, value);
+        BaseGameInputHandler::onGamepadAxis(gamepadId, axis, value);
     }
 
-    vde::InputActionMap& actions() { return m_actions; }
-    [[nodiscard]] const vde::InputActionMap& actions() const { return m_actions; }
-
-    void finishFrame() { m_actions.advanceFrame(); }
+    void finishFrame() { actions().advanceFrame(); }
 
   private:
     struct ActionBindings {
@@ -224,21 +221,20 @@ class LevelBuilderInput : public vde::games::BaseGameInputHandler {
 
     void restoreHeldInputState() {
         for (const int key : m_heldKeys) {
-            m_actions.handleKeyPress(key);
+            actions().handleKeyPress(key);
         }
         for (const auto& [gamepadId, buttons] : m_heldGamepadButtons) {
             for (const int button : buttons) {
-                m_actions.handleGamepadButtonPress(gamepadId, button);
+                actions().handleGamepadButtonPress(gamepadId, button);
             }
         }
         for (const auto& [gamepadId, axes] : m_gamepadAxes) {
             for (const auto& [axis, value] : axes) {
-                m_actions.handleGamepadAxis(gamepadId, axis, value);
+                actions().handleGamepadAxis(gamepadId, axis, value);
             }
         }
     }
 
-    vde::InputActionMap m_actions;
     LevelBuilderInputMode m_mode = LevelBuilderInputMode::Play;
     std::unordered_set<int> m_heldKeys;
     std::unordered_map<int, std::unordered_set<int>> m_heldGamepadButtons;

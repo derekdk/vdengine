@@ -15,6 +15,8 @@
 
 namespace vde {
 
+class InputActionMap;
+
 /**
  * @brief Abstract interface for handling game input.
  *
@@ -52,6 +54,12 @@ namespace vde {
 class InputHandler {
   public:
     virtual ~InputHandler() = default;
+
+    /**
+     * @brief Optional named action map exposed by an action-routing handler.
+     * @return The handler-owned map, or nullptr for a raw input handler.
+     */
+    virtual InputActionMap* getActionMap() { return nullptr; }
 
     // ========================================================================
     // Keyboard events
