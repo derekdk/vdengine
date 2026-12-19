@@ -3,8 +3,12 @@
 /**
  * @file ValueValidators.h
  * @brief Composable numeric constraints for typed definition lookups.
+ *
+ * Mixed integer and floating-point bounds are compared without rounding the integer operand.
  */
 
+#include <cmath>
+#include <compare>
 #include <concepts>
 #include <iomanip>
 #include <limits>
@@ -40,12 +44,39 @@ std::string describeValidationValue(const T& value) {
     return output.str();
 }
 
+template <std::floating_point Float, std::integral Integer>
+std::partial_ordering compareFloatToInteger(Float value, Integer bound) {
+    if (std::isnan(value)) {
+        return std::partial_ordering::unordered;
+    }
+
+    // Use the exact exclusive upper limit (max + 1) to keep the conversion in range.
+    const Float upper = std::ldexp(Float{1}, std::numeric_limits<Integer>::digits);
+    if (value >= upper) {
+        return std::partial_ordering::greater;
+    }
+    if (value < static_cast<Float>(std::numeric_limits<Integer>::min())) {
+        return std::partial_ordering::less;
+    }
+
+    const Float whole = std::trunc(value);
+    const auto integerOrder = static_cast<Integer>(whole) <=> bound;
+    if (integerOrder != 0) {
+        return integerOrder;
+    }
+    return value <=> whole;
+}
+
 template <typename T, typename U>
 bool validationLess(T value, U bound) {
     if constexpr (std::integral<T> && std::integral<U>) {
         return std::cmp_less(value, bound);
+    } else if constexpr (std::integral<T>) {
+        return compareFloatToInteger(bound, value) > 0;
+    } else if constexpr (std::integral<U>) {
+        return compareFloatToInteger(value, bound) < 0;
     } else {
-        return static_cast<long double>(value) < static_cast<long double>(bound);
+        return value < bound;
     }
 }
 
@@ -53,8 +84,12 @@ template <typename T, typename U>
 bool validationLessEqual(T value, U bound) {
     if constexpr (std::integral<T> && std::integral<U>) {
         return std::cmp_less_equal(value, bound);
+    } else if constexpr (std::integral<T>) {
+        return compareFloatToInteger(bound, value) >= 0;
+    } else if constexpr (std::integral<U>) {
+        return compareFloatToInteger(value, bound) <= 0;
     } else {
-        return static_cast<long double>(value) <= static_cast<long double>(bound);
+        return value <= bound;
     }
 }
 

@@ -211,6 +211,31 @@ TEST(GameDefinitionTest, RuntimeRangesAreInclusiveAndRejectInvalidIntervals) {
     EXPECT_EQ((definition.get<int, LessThan<100u>>("negative")), -1);
 }
 
+TEST(GameDefinitionTest, MixedNumericValidatorsCompareLargeIntegersExactly) {
+    constexpr double exact = 9007199254740992.0;
+    constexpr long long nextInteger = 9007199254740993LL;
+    EXPECT_TRUE(Below{nextInteger}(exact));
+    EXPECT_TRUE(LessThan<nextInteger>{}(exact));
+    EXPECT_FALSE((InRange{nextInteger, nextInteger + 1}(exact)));
+    EXPECT_FALSE((InRange{-nextInteger - 1, -nextInteger}(-exact)));
+    EXPECT_FALSE((InRange{0.0, exact}(nextInteger)));
+    EXPECT_TRUE((InRange{exact, exact}(nextInteger - 1)));
+}
+
+TEST(GameDefinitionTest, MixedNumericValidatorsHandleFractionsAndIntegerRangeEdges) {
+    EXPECT_FALSE(Below{-2}(-1.5));
+    EXPECT_FALSE(Below{1.5}(2));
+    EXPECT_TRUE(Below{1.5}(1));
+    EXPECT_FALSE((InRange{0u, 1u}(-0.5)));
+    EXPECT_FALSE((InRange{-2, 1}(1.5)));
+    EXPECT_FALSE(Below{std::numeric_limits<long long>::max()}(0x1p63));
+    EXPECT_TRUE((InRange{std::numeric_limits<long long>::min(), 0LL}(-0x1p63)));
+    EXPECT_TRUE(Below{0x1p64}(std::numeric_limits<unsigned long long>::max()));
+    EXPECT_TRUE(Below{std::numeric_limits<double>::infinity()}(0));
+    EXPECT_FALSE(Below{0}(std::numeric_limits<double>::quiet_NaN()));
+    EXPECT_FALSE((InRange{0, 1}(std::numeric_limits<double>::quiet_NaN())));
+}
+
 TEST(GameDefinitionTest, ReadersReusePacksAndOwnCopiesOfRuntimePolicies) {
     static_assert(!HasTemporaryReader<GameDefinition>);
     static_assert(!HasTemporaryReader<const GameDefinition>);
